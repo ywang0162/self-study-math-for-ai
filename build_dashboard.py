@@ -107,10 +107,12 @@ h1.pgtitle{margin:0 0 8px;font-size:28px;letter-spacing:-.3px}
 .md details:not(.wk)[open]>summary::after{content:"  ▾ shown"}
 .md details:not(.wk)>*:last-child{margin-bottom:12px}
 .task{list-style:none;margin-left:-22px;display:flex;gap:9px;align-items:baseline}
-.cb{display:inline-block;width:17px;height:17px;border-radius:5px;border:2px solid var(--muted);
+.cb{display:inline-block;width:17px;height:17px;border-radius:5px;border:2px solid var(--muted);background:transparent;
   flex:0 0 17px;position:relative;top:3px}
 .cb.done{background:var(--ok);border-color:var(--ok)}
 .cb.done::after{content:"✓";color:#fff;font-size:12px;position:absolute;left:2.5px;top:-3px;font-weight:700}
+.taskcb{cursor:pointer;padding:0}
+.taskcb:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .task.donetxt{color:var(--muted);text-decoration:line-through}
 /* ---------- stage structure ---------- */
 .partbar{margin:36px 0 12px;padding:16px 20px;border-radius:14px;color:#fff;
@@ -137,6 +139,10 @@ details.wk[open]>summary{border-bottom:1px solid var(--line)}
 .daycard>header h3{margin:0;font-size:16.5px;line-height:1.3}
 .daycard.labday{border-left:4px solid var(--gold)}
 .daycard.gateday{border:2px solid var(--gold)}
+.daydonebtn{margin-left:auto;border:1px solid var(--line);background:var(--bg);color:var(--muted);border-radius:9px;
+  padding:5px 10px;cursor:pointer;font:inherit;font-size:12.5px}
+.daydonebtn:hover{color:var(--accent);border-color:var(--accent)}
+.daydonebtn.saved{background:var(--ok);border-color:var(--ok);color:#fff}
 .badge{display:inline-block;font-size:10.5px;padding:2.5px 9px;border-radius:99px;font-weight:700;letter-spacing:.04em}
 .badge.cpbadge{background:var(--gold-bg);color:var(--gold)}
 .badge.gatebadge{background:var(--gold);color:#fff}
@@ -197,6 +203,20 @@ mark.flash{background:var(--flash)}
   border-left:5px solid var(--accent)}
 .nextcard .go{background:var(--accent);color:#fff;border:0;border-radius:10px;padding:10px 18px;
   font:inherit;font-weight:600;cursor:pointer}
+.localcard header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.localcard h3{font-size:17px;margin:0}
+.localgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:10px 0}
+.localfield{display:flex;flex-direction:column;gap:4px;color:var(--muted);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+.localfield input,.localfield textarea{width:100%;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);
+  padding:9px 10px;font:inherit;font-size:14px;text-transform:none;letter-spacing:0;font-weight:400}
+.localfield textarea{min-height:68px;resize:vertical}
+.localactions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.localactions button{border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--ink);padding:8px 12px;
+  cursor:pointer;font:inherit;font-size:13px}
+.localactions .primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+.localactions .danger{color:#b91c1c}
+.localhint{color:var(--muted);font-size:12.5px;margin-top:8px}
+.localhint b{color:var(--ink)}
 .section-h{font-size:13px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);margin:26px 0 10px}
 .chartwrap{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:var(--shadow)}
 .empty{color:var(--muted);font-size:13.5px;font-style:italic}
@@ -250,9 +270,96 @@ const FILE2PAGE = {
   'stage-5-research-fluency.md':'stage-5'
 };
 let FILES = EMBED.files, LIVE = false;
+const LOCAL_KEY = 'mfa-local-progress-v1';
+let LOCAL = loadLocalProgress();
+
+/* ---------------- local Android/browser progress ---------------- */
+function blankLocalProgress(){ return {sessions:[], tasks:{}, draftDay:''}; }
+function loadLocalProgress(){
+  try{
+    const raw = localStorage.getItem(LOCAL_KEY);
+    const parsed = raw ? JSON.parse(raw) : {};
+    return normalizeLocalProgress(parsed);
+  }catch(e){ return blankLocalProgress(); }
+}
+function normalizeLocalProgress(p){
+  const clean = blankLocalProgress();
+  if (p && Array.isArray(p.sessions)){
+    clean.sessions = p.sessions.map(function(s){
+      return {
+        date:String(s.date||''), day:String(s.day||''), review:String(s.review||''),
+        daily:String(s.daily||''), checkpoint:String(s.checkpoint||''), notes:String(s.notes||''),
+        updatedAt:String(s.updatedAt||'')
+      };
+    }).filter(function(s){ return s.day.trim() || s.notes.trim(); });
+  }
+  if (p && p.tasks && typeof p.tasks==='object'){
+    Object.keys(p.tasks).forEach(function(k){ clean.tasks[k] = !!p.tasks[k]; });
+  }
+  if (p && p.draftDay) clean.draftDay = String(p.draftDay);
+  return clean;
+}
+function saveLocalProgress(){
+  try{ localStorage.setItem(LOCAL_KEY, JSON.stringify(LOCAL)); return true; }
+  catch(e){ alert('Could not save progress. Chrome site storage may be disabled or full.'); return false; }
+}
+function todayISO(){
+  const d = new Date();
+  const z = function(n){return String(n).padStart(2,'0');};
+  return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate());
+}
+function normalizeDay(v){
+  const m = String(v||'').trim().match(/(?:day\s*)?(\d+)[.\s,-](\d+)/i);
+  return m ? (+m[1])+'.'+(+m[2]) : String(v||'').trim();
+}
+function taskKey(text){
+  const clean = String(text||'').replace(/\[([^\]]+)\]\([^)]+\)/g,'$1').replace(/[*`_]/g,'')
+    .replace(/\s+/g,' ').trim().toLowerCase();
+  let h = 5381;
+  for (let i=0;i<clean.length;i++) h = ((h<<5)+h) ^ clean.charCodeAt(i);
+  return (h>>>0).toString(36)+'-'+clean.replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,44);
+}
+function localTaskDone(text, fallback){
+  const key = taskKey(text);
+  return Object.prototype.hasOwnProperty.call(LOCAL.tasks,key) ? LOCAL.tasks[key] : fallback;
+}
+function isSessionLogged(day){
+  const norm = normalizeDay(day);
+  return LOCAL.sessions.some(function(s){ return normalizeDay(s.day)===norm; });
+}
+function localSessionFor(day){
+  const norm = normalizeDay(day);
+  return LOCAL.sessions.find(function(s){ return normalizeDay(s.day)===norm; }) || null;
+}
+function localLogRows(){
+  return LOCAL.sessions.map(function(s){
+    return [s.date, normalizeDay(s.day), s.review, s.daily, s.checkpoint, s.notes];
+  });
+}
+function mergeLocalProgress(tr){
+  Object.keys(tr.stages).forEach(function(n){
+    tr.stages[n].items.forEach(function(it){ it.done = localTaskDone(it.text, it.done); });
+  });
+  localLogRows().forEach(function(r){ tr.log.push(r); });
+  LOCAL.sessions.forEach(function(s){
+    if (!/\d/.test(s.checkpoint||'')) return;
+    const dm = normalizeDay(s.day).match(/^(\d+)\.(\d+)$/);
+    if (!dm || +dm[2]!==5) return;
+    const score = s.checkpoint;
+    const pass = parseFloat(score)>=7 ? 'yes' : 'no';
+    tr.cps.push(['S1-W'+dm[1], s.date, score, pass, pass==='yes'?'no':'yes']);
+  });
+  tr.localSessions = LOCAL.sessions.length;
+  tr.localTaskOverrides = Object.keys(LOCAL.tasks).length;
+  return tr;
+}
+function getTracker(){
+  return mergeLocalProgress(parseTracker(FILES['MASTER-TRACKER.md']||''));
+}
 
 /* ---------------- markdown ---------------- */
-function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function esc(s){s=String(s==null?'':s);return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function attr(s){return esc(s).replace(/"/g,'&quot;');}
 function inline(s){
   s = esc(s);
   s = s.replace(/`([^`]+)`/g, function(m,c){return '<code>'+c+'</code>';});
@@ -328,8 +435,10 @@ function mdToHtml(md){
       if(!ul){out.push('<ul>');ul=true;}
       const task = m[1].match(/^\[( |x|X)\]\s+(.*)$/);
       if (task){
-        const done = task[1] !== ' ';
-        out.push('<li class="task'+(done?' donetxt':'')+'"><span class="cb'+(done?' done':'')+'"></span><span>'+inline(task[2])+'</span></li>');
+        const rawDone = task[1] !== ' ';
+        const key = taskKey(task[2]);
+        const done = localTaskDone(task[2], rawDone);
+        out.push('<li class="task'+(done?' donetxt':'')+'"><button type="button" class="cb taskcb'+(done?' done':'')+'" data-task-key="'+attr(key)+'" data-task-default="'+(rawDone?'1':'0')+'" aria-label="Toggle progress"></button><span>'+inline(task[2])+'</span></li>');
       } else out.push('<li>'+inline(m[1])+'</li>');
       i++; continue;
     }
@@ -463,12 +572,15 @@ function dayBlocks(lines){
 const BLK_META = {resource:['📖','#3b82f6'], do:['✏️','#10b981'], quiz:['❓','#8b5cf6'], checkpoint:['🏁','#d97706']};
 function renderDay(day, color){
   const id='day-'+day.w+'-'+day.d;
+  const dayCode=day.w+'.'+day.d;
   const isGate=/GATE/.test(day.title);
   const isLab=/Lab \+ Checkpoint/.test(day.title);
+  const logged=isSessionLogged(dayCode);
   let h='<section class="daycard'+(isGate?' gateday':(isLab?' labday':''))+'" id="'+id+'" style="--pc:'+color+'">';
   h+='<header><span class="daynum">Day '+day.w+'.'+day.d+'</span><h3>'+inline(day.title)+'</h3>'
     +(isLab?'<span class="badge cpbadge">lab + weekly checkpoint</span>':'')
-    +(isGate?'<span class="badge gatebadge">🚪 stage gate</span>':'')+'</header>';
+    +(isGate?'<span class="badge gatebadge">🚪 stage gate</span>':'')
+    +'<button type="button" class="daydonebtn'+(logged?' saved':'')+'" onclick="quickCompleteDay(\''+dayCode+'\')">'+(logged?'Edit local log':'Mark done')+'</button></header>';
   const blocks = dayBlocks(day.lines);
   blocks.forEach(function(b){
     if (b.type==='review'){
@@ -493,7 +605,7 @@ function renderDay(day, color){
 function detailedStageHTML(file, crumb, title){
   const md = FILES[file]||'';
   const top = splitTop(md);
-  const tr = parseTracker(FILES['MASTER-TRACKER.md']||'');
+  const tr = getTracker();
   const nu = nextUp(tr);
   const sessions = realLogRows(tr).length;
   const openSet = {};
@@ -615,8 +727,81 @@ function cpChart(tr){
     +'<text x="'+(W-12)+'" y="32" text-anchor="end" font-size="9.5" fill="var(--muted)">pass ≥ 7/10</text>'
     +bars+'</svg>';
 }
+function localFormDefaults(nu){
+  const day = normalizeDay(LOCAL.draftDay || (nu && nu.w ? nu.w+'.'+nu.d : ''));
+  const saved = day ? localSessionFor(day) : null;
+  return saved || {date:todayISO(), day:day, review:'', daily:'', checkpoint:'', notes:''};
+}
+function renderLocalProgressCard(tr, nu){
+  const d = localFormDefaults(nu);
+  return '<div class="card localcard"><header><div><div class="sub">Android standalone</div><h3>Log progress on this device</h3></div>'
+    +'<span class="badge now">browser-local</span></header>'
+    +'<div class="localgrid">'
+    +'<label class="localfield">Date<input id="lp-date" type="date" value="'+attr(d.date||todayISO())+'"></label>'
+    +'<label class="localfield">Day<input id="lp-day" inputmode="decimal" placeholder="1.1" value="'+attr(d.day||'')+'"></label>'
+    +'<label class="localfield">Review score<input id="lp-review" placeholder="3/4" value="'+attr(d.review||'')+'"></label>'
+    +'<label class="localfield">Daily quiz<input id="lp-daily" placeholder="4/5" value="'+attr(d.daily||'')+'"></label>'
+    +'<label class="localfield">Checkpoint<input id="lp-checkpoint" placeholder="7/10" value="'+attr(d.checkpoint||'')+'"></label>'
+    +'</div>'
+    +'<label class="localfield">Notes<textarea id="lp-notes" placeholder="What to remember next time">'+esc(d.notes||'')+'</textarea></label>'
+    +'<div class="localactions"><button class="primary" type="button" onclick="saveSessionProgress()">Save / update</button>'
+    +'<button type="button" onclick="prefillSessionDay()">Use next up</button>'
+    +'<button type="button" onclick="exportLocalProgress()">Export backup</button>'
+    +(LOCAL.sessions.length||Object.keys(LOCAL.tasks).length?'<button class="danger" type="button" onclick="clearLocalProgress()">Clear local</button>':'')
+    +'</div><div class="localhint"><b>'+LOCAL.sessions.length+'</b> local session'+(LOCAL.sessions.length===1?'':'s')
+    +' and <b>'+Object.keys(LOCAL.tasks).length+'</b> local checkbox change'+(Object.keys(LOCAL.tasks).length===1?'':'s')
+    +' saved in this browser. It persists on Android Chrome unless this file/site data is cleared.</div></div>';
+}
+function readLocalForm(){
+  const val = function(id){ const el=document.getElementById(id); return el ? el.value.trim() : ''; };
+  return {
+    date: val('lp-date') || todayISO(),
+    day: normalizeDay(val('lp-day')),
+    review: val('lp-review'),
+    daily: val('lp-daily'),
+    checkpoint: val('lp-checkpoint'),
+    notes: val('lp-notes'),
+    updatedAt: new Date().toISOString()
+  };
+}
+function saveSessionProgress(){
+  const rec = readLocalForm();
+  if (!rec.day){ alert('Enter a day like 1.1.'); return; }
+  const idx = LOCAL.sessions.findIndex(function(s){ return normalizeDay(s.day)===rec.day; });
+  if (idx>=0) LOCAL.sessions[idx] = rec; else LOCAL.sessions.push(rec);
+  LOCAL.draftDay = '';
+  if (saveLocalProgress()) render();
+}
+function quickCompleteDay(day){
+  const norm = normalizeDay(day);
+  const existing = localSessionFor(norm);
+  if (existing){ LOCAL.draftDay = norm; saveLocalProgress(); go('overview'); return; }
+  LOCAL.sessions.push({date:todayISO(), day:norm, review:'', daily:'', checkpoint:'', notes:'', updatedAt:new Date().toISOString()});
+  LOCAL.draftDay = norm;
+  if (saveLocalProgress()) render();
+}
+function prefillSessionDay(){
+  const tr = getTracker();
+  const nu = nextUp(tr);
+  const day = nu && nu.w ? nu.w+'.'+nu.d : '';
+  const el = document.getElementById('lp-day');
+  if (el && day) el.value = day;
+}
+function exportLocalProgress(){
+  const data = JSON.stringify(LOCAL, null, 2);
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(data).then(function(){ alert('Local progress backup copied to clipboard.'); })
+      .catch(function(){ alert(data); });
+  } else alert(data);
+}
+function clearLocalProgress(){
+  if (!confirm('Clear progress saved only in this browser? Markdown files are not changed.')) return;
+  LOCAL = blankLocalProgress();
+  saveLocalProgress();
+  render();
+}
 function overviewHTML(){
-  const tr = parseTracker(FILES['MASTER-TRACKER.md']||'');
+  const tr = getTracker();
   let allDone=0, allTotal=0;
   for (let n=1;n<=5;n++){ const s=stageStats(tr,n); allDone+=s.done; allTotal+=s.total; }
   const pct = allTotal? Math.round(100*allDone/allTotal):0;
@@ -634,6 +819,7 @@ function overviewHTML(){
     +(nu.id? '<button class="go" onclick="go(\''+nu.page+'\',\''+nu.id+'\')">Open session →</button>'
            : '<button class="go" onclick="go(\'stage-2\')">Stage 2 →</button>')
     +'</div>';
+  h += renderLocalProgressCard(tr, nu);
   h += '<div class="section-h">Stages</div><div class="grid">';
   for (let n=1;n<=5;n++){
     const meta=STAGE_META[n], s=stageStats(tr,n);
@@ -680,7 +866,7 @@ function currentAnchor(){
   return parts[1]||null;
 }
 function renderNav(){
-  const tr = parseTracker(FILES['MASTER-TRACKER.md']||'');
+  const tr = getTracker();
   const cur = currentPage();
   let h='<a class="navbtn'+(cur==='overview'?' active':'')+'" href="#overview"><span>◉</span> Overview</a>';
   h+='<a class="navbtn'+(cur==='tracker'?' active':'')+'" href="#tracker"><span>📋</span> Master Tracker</a>';
@@ -703,7 +889,8 @@ function render(){
   else window.scrollTo(0,0);
   document.getElementById('foot').innerHTML =
     'Data: <span class="srcpill '+(LIVE?'live':'snap')+'">'+(LIVE?'LIVE':'SNAPSHOT')+'</span><br>'
-    +(LIVE? 'reading .md files directly' : 'built '+esc(EMBED.builtAt)+'<br>re-run <b>build_dashboard.py</b> to refresh');
+    +(LIVE? 'reading .md files directly' : 'built '+esc(EMBED.builtAt)+'<br>re-run <b>build_dashboard.py</b> to refresh')
+    +'<br>Local: '+LOCAL.sessions.length+' sessions, '+Object.keys(LOCAL.tasks).length+' checkboxes';
 }
 function scrollToId(id){
   const el = document.getElementById(id);
@@ -759,6 +946,15 @@ document.getElementById('themeBtn').addEventListener('click',function(){
 });
 document.getElementById('jumpBtn').addEventListener('click',jump);
 document.getElementById('jumpIn').addEventListener('keydown',function(e){if(e.key==='Enter')jump();});
+document.addEventListener('click',function(e){
+  const btn = e.target.closest && e.target.closest('.taskcb');
+  if (!btn) return;
+  const key = btn.getAttribute('data-task-key');
+  const fallback = btn.getAttribute('data-task-default')==='1';
+  const cur = Object.prototype.hasOwnProperty.call(LOCAL.tasks,key) ? LOCAL.tasks[key] : fallback;
+  LOCAL.tasks[key] = !cur;
+  if (saveLocalProgress()) render();
+});
 window.addEventListener('hashchange',render);
 
 async function boot(){

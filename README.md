@@ -6,7 +6,7 @@ A trackable, quiz-driven, spaced-repetition learning system. End goal: **read cu
 
 | File | What it is |
 |---|---|
-| [index.html](index.html) | **Visual dashboard** — progress rings, next-up card, checkpoint-score chart, and a browsable view of every session: weeks as collapsible cards, each day as a structured card (📖 Resource / ✏️ Do / ❓ Quiz / 🔁 Review chips), answer keys collapsed until clicked. Open directly (embedded snapshot) or `python3 -m http.server` for an always-live view. Day-jump box: type `3.2`. |
+| [index.html](index.html) | **Visual dashboard** — progress rings, next-up card, checkpoint-score chart, and a browsable view of every session: weeks as collapsible cards, each day as a structured card (📖 Resource / ✏️ Do / ❓ Quiz / 🔁 Review chips), answer keys collapsed until clicked. Open directly (embedded snapshot) or `python3 -m http.server` for an always-live view. Day-jump box: type `3.2`. On Android Chrome, the standalone file can also save local progress in browser storage. |
 | `build_dashboard.py` | Regenerates `index.html`'s embedded snapshot. Re-run after the tracker changes (only needed for the double-click workflow; the http.server workflow is always live). |
 | [MASTER-TRACKER.md](MASTER-TRACKER.md) | Checkboxes for every milestone, progress log, checkpoint scores, gate records, remediation log. **The single source of truth for where you are.** |
 | [stage-1-core-foundations.md](stage-1-core-foundations.md) | **Full daily detail** (Week 0 + 12 weeks × 5 sessions): linear algebra → multivariable calculus → probability. Starts with "Week 0 — Start Here": notation table, background self-check, Python setup, and study method. |
@@ -16,6 +16,17 @@ A trackable, quiz-driven, spaced-repetition learning system. End goal: **read cu
 | [stage-5-research-fluency.md](stage-5-research-fluency.md) | Outline: high-dim probability, NTK, optimal transport, weekly arXiv reads (12+ weeks). |
 
 Working directories you'll create as you go: `labs/` (weekly lab scripts), `gate/` (gate artifacts), `papers/` (Stage 5 reading notes).
+
+## Android standalone progress
+
+You can copy `index.html` to Android and open it in Chrome with no server. The dashboard has a browser-local progress layer:
+
+- Tap **Mark done** on a day card to save that session locally.
+- Use **Log progress on this device** on the Overview page to save or update date, day, quiz scores, checkpoint score, and notes.
+- Tap tracker checkboxes to store local milestone changes.
+- Use **Export backup** to copy the local progress JSON if you want a manual backup.
+
+This does not edit `MASTER-TRACKER.md`. It is saved in Android Chrome's site data for that HTML file and persists as long as you keep using the same browser and do not clear that site data.
 
 ## Daily ritual (with Claude)
 
