@@ -19,22 +19,92 @@ Reviews are listed per day as `D<week>.<day> (interval)`. Quiz answers are in th
 
 ---
 
+# Week 0 — Start Here (one-time, ~45 min)
+
+Do this once before Day 1.1. It removes the two silent blockers — unfamiliar notation and a missing Python setup — so the real sessions never stall on logistics.
+
+### 0.1 — The notation you'll meet (bookmark, don't memorize)
+
+Every symbol below gets properly *taught* when its week arrives. This table exists so a strange squiggle never stops you; come back to it whenever one does.
+
+| Symbol | Read it aloud as | First taught |
+|---|---|---|
+| `ℝ`, `ℝⁿ` | "the real numbers"; "real n-dimensional space" (lists of n numbers) | W1 |
+| `x ∈ S` | "x is an element of the set S" | W1 |
+| `{x : condition}` | "the set of all x such that …" | W1 |
+| `v = (v₁, …, vₙ)` | a vector — an ordered list of n numbers | W1 |
+| `Σᵢ aᵢ` | "the sum of the aᵢ" | W1 |
+| `A ∈ ℝ^{m×n}` | "A is an m-by-n matrix" (m rows, n columns) | W1 |
+| `xᵀ`, `Aᵀ` | "x transpose" — flip rows ↔ columns | W1 |
+| `‖x‖` | "the norm (length) of x" | W3 |
+| `⟨x, y⟩` or `x·y` | "the inner (dot) product of x and y" | W3 |
+| `∂f/∂x`, `∇f` | "partial derivative"; "gradient of f" | W6 |
+| `⊙` | elementwise product (multiply matching entries) | W7 |
+| `⟺`, "iff" | "if and only if" — each side implies the other | everywhere |
+| `P(A∣B)` | "probability of A given B" | W9 |
+| `X ~ N(μ, σ²)` | "X is distributed as a normal with mean μ, variance σ²" | W9–10 |
+| `E[X]`, `Var(X)` | "expected value"; "variance" | W10 |
+| i.i.d. | "independent and identically distributed" | W12 |
+| `argmax_x f(x)` | "the x that maximizes f" (the location, not the value) | W12 |
+
+### 0.2 — Background self-check
+
+You need surprisingly little, but you do need these. Check honestly:
+
+- [ ] **Single-variable derivatives + chain rule** — you can compute `d/dx e^{2x}` and `d/dx ln(x² + 1)` without looking anything up. *Rusty? → 3B1B "Essence of Calculus" eps. 1–4 (one evening).*
+- [ ] **Functions as objects** — `f: A → B` reads "f maps things in A to things in B" and feels normal.
+- [ ] **Summation manipulation** — you can expand and reindex `Σᵢ₌₁ⁿ (aᵢ + b)`.
+- [ ] *(Helpful, not required)* you've seen a matrix before. Weeks 1–2 rebuild matrices from zero regardless.
+
+Two or more unchecked → spend 1–2 days on the refreshers **before** Day 1.1. The schedule has no clock; nothing runs away.
+
+### 0.3 — Tooling (15 min)
+
+```
+cd /Users/yitaowang/self-study-math-for-ai
+python3 -m venv .venv && source .venv/bin/activate
+pip install numpy matplotlib scikit-learn
+mkdir -p labs gate papers
+python3 -c "import numpy as np; print(np.linalg.matrix_rank(np.eye(3)))"   # prints 3 → you're set
+```
+
+Day-5 labs go in `labs/`, gate artifacts in `gate/`. (scikit-learn is only ever used for loading datasets and checking answers — never for the actual fitting.)
+
+### 0.4 — How to study math (read once, it's the whole method)
+
+1. **Struggle first.** 15–20 minutes of being stuck on a problem *is the learning*; only then open the answer key. Reading solutions feels like progress and isn't.
+2. **"I followed it" ≠ "I can produce it."** Every derivation marked "derive" means: close the book, blank page, reproduce. If you can't, that's tomorrow's first review item.
+3. **Say symbols aloud.** If you can't read an equation as an English sentence, you don't own it yet — go back one step, not zero steps.
+4. **Score honestly.** The quizzes are retrieval practice — the score is information for scheduling reviews, not a grade. A wrong answer logged is worth more than a right answer fudged.
+
+---
+
+# PART I · LINEAR ALGEBRA (Weeks 1–5)
+
+The language everything else is written in. Arc: vectors → solving systems → geometry (projections) → eigenvalues → SVD/PCA, where all of it pays off at once.
+
 # Week 1 — Vectors, span, independence, and matrices as maps
 
 **Milestone:** You can decide whether vectors are independent, find coordinates in any basis, and explain a matrix as a linear map acting on basis vectors.
+
+> **📍 Week 1 at a glance**
+> **Builds on:** nothing past high-school vectors — this is the ground floor.
+> **New ideas:** vector space · span · linear independence · basis · dimension · matrix-as-map.
+> **In AI:** every embedding, weight matrix, and gradient you will ever meet is a vector or map in ℝⁿ.
+> **Feeling lost?** Watch 3B1B eps. 1–3 *before* MML, not after — the book formalizes what the videos make visual.
 
 ### Day 1.1 — What is a vector? Vector spaces
 **Resource:** MML §2.4 (Vector Spaces); 3B1B ep. 1 "Vectors, what even are they?"
 **Do:** Verify the vector-space axioms for ℝⁿ and for polynomials of degree ≤ 2. Then find which axiom fails for: (a) `{x ∈ ℝ² : x₁ ≥ 0}`, (b) vectors with integer entries under real scalar multiplication. Write your reasoning in a notes file.
 **Quiz:**
-1. Which is a vector space over ℝ: (a) `{x ∈ ℝ² : x₁ ≥ 0}`, (b) solutions of `Ax = 0`, (c) solutions of `Ax = b`, `b ≠ 0`?
+1. Which is a vector space over ℝ: (a) the half-plane `{x ∈ ℝ² : x₁ ≥ 0}`, (b) the line `{(t, 2t) : t ∈ ℝ}`, (c) the shifted line `{(t, 2t + 1) : t ∈ ℝ}`?
 2. Compute `2u − 3v` for `u = (1,2)`, `v = (3,−1)`.
 3. Why must every vector space contain a zero vector?
 4. Name three objects in ML that are modeled as vectors.
 
 <details><summary>Answer key</summary>
 
-1. Only (b). (a) isn't closed under multiplying by −1; (c) doesn't contain **0** (and isn't closed under addition).
+1. Only (b). (a) isn't closed under multiplying by −1 (it flips out of the half-plane); (c) doesn't contain **0** = (0,0), and adding two of its points falls off the line.
 2. `(2−9, 4+3) = (−7, 7)`.
 3. Closure under scalar multiplication: `0·v` must be in the space, and `0·v = 0`.
 4. E.g., data points / feature vectors, model parameters, gradients, word embeddings.
@@ -139,6 +209,12 @@ Reviews are listed per day as `D<week>.<day> (interval)`. Quiz answers are in th
 # Week 2 — Linear systems, rank, and the four fundamental subspaces
 
 **Milestone:** You can solve any small linear system by hand, compute rank/null space, and state rank–nullity with the geometry behind it.
+
+> **📍 Week 2 at a glance**
+> **Builds on:** W1 — "independent columns" becomes "pivots in every column"; matrix-as-map becomes solving `Ax = b`.
+> **New ideas:** Gaussian elimination · inverse · rank · null space · the four fundamental subspaces.
+> **In AI:** rank is the information-capacity of a linear layer — it's the entire idea behind LoRA fine-tuning.
+> **Feeling lost?** Strang's lectures 2–3 are the gentlest elimination walkthrough ever recorded; watch before reading.
 
 ### Day 2.1 — Systems of equations & Gaussian elimination
 **Resource:** MML §2.1, §2.3 (Solving Systems of Linear Equations); Strang Lec 2
@@ -254,6 +330,12 @@ Reviews are listed per day as `D<week>.<day> (interval)`. Quiz answers are in th
 # Week 3 — Norms, inner products, projections, least squares
 
 **Milestone:** You can project onto any subspace, run Gram–Schmidt, and derive the least-squares solution from geometry.
+
+> **📍 Week 3 at a glance**
+> **Builds on:** W1 vectors (combinations) and W2 column space (least squares lives inside it).
+> **New ideas:** norm · inner product · angle & orthogonality · projection · Gram–Schmidt · least squares.
+> **In AI:** cosine similarity between embeddings, and linear regression — which is *literally* an orthogonal projection.
+> **Feeling lost?** 3B1B ep. 9 (dot products) first; the geometry makes the algebra obvious.
 
 ### Day 3.1 — Norms and inner products
 **Resource:** MML §3.1–3.3 (Norms; Inner Products; Lengths and Distances)
@@ -371,6 +453,12 @@ Reviews are listed per day as `D<week>.<day> (interval)`. Quiz answers are in th
 
 **Milestone:** You can compute eigen-pairs, diagonalize, state the spectral theorem, and test positive (semi)definiteness three ways.
 
+> **📍 Week 4 at a glance**
+> **Builds on:** W2 null spaces (eigenvectors are found *as* null-space vectors of `A − λI`) and W3 orthogonality (the spectral theorem's punchline).
+> **New ideas:** determinant · eigenvalues/eigenvectors · diagonalization · spectral theorem · positive (semi)definite matrices.
+> **In AI:** covariance matrices, Hessians, and why some directions in a loss landscape are steep and others flat.
+> **Feeling lost?** 3B1B eps. 6 and 14 give the pictures; compute the 2×2 examples by hand until the mechanics are boring.
+
 ### Day 4.1 — Determinant and trace
 **Resource:** MML §4.1 (Determinant and Trace); 3B1B ep. 6 "The determinant"
 **Do:** Compute a 3×3 determinant two ways (cofactor expansion; row-reduce and multiply pivots). Verify `det(AB) = det(A)det(B)` on a 2×2 example. Internalize: det = signed volume scaling factor of the linear map.
@@ -486,6 +574,12 @@ Reviews are listed per day as `D<week>.<day> (interval)`. Quiz answers are in th
 
 **Milestone:** You can state and use the SVD, prove the best rank-k approximation property informally, and derive PCA from two perspectives.
 
+> **📍 Week 5 at a glance**
+> **Builds on:** W4 directly — the SVD is built from the eigendecomposition of `AᵀA`; this is where the whole Part I arc converges.
+> **New ideas:** SVD · low-rank approximation (Eckart–Young) · PCA from two derivations.
+> **In AI:** model compression, LoRA's low-rank updates, and the default tool for visualizing embedding spaces.
+> **Heads-up:** Day 5.3 uses a Lagrange-multiplier recipe that isn't fully justified until Week 8 — follow MML §10.2's steps and note the IOU; you'll pay it off properly later.
+
 ### Day 5.1 — SVD: statement and geometry
 **Resource:** MML §4.5 (Singular Value Decomposition); Strang Lec 29
 **Do:** Compute the SVD of `A = [[3,0],[4,5]]` by hand-ish: form `AᵀA`, get its eigen-pairs → V and σ's, then `uᵢ = Avᵢ/σᵢ`. Internalize the geometry: every linear map = rotate (Vᵀ) → scale (Σ) → rotate (U).
@@ -526,7 +620,7 @@ Reviews are listed per day as `D<week>.<day> (interval)`. Quiz answers are in th
 
 ### Day 5.3 — PCA I: maximum-variance derivation
 **Resource:** MML §10.1–10.2 (Problem Setting; Maximum Variance Perspective)
-**Do:** The stage's first real derivation-to-own: maximize `wᵀSw` subject to `‖w‖ = 1` (S = data covariance). Set up the Lagrangian, differentiate, get `Sw = λw`. Conclude: first PC = top eigenvector, projected variance = λ₁. Write it out by hand without the book, twice.
+**Do:** The stage's first real derivation-to-own: maximize `wᵀSw` subject to `‖w‖ = 1` (S = data covariance). Set up the Lagrangian, differentiate, get `Sw = λw`. Conclude: first PC = top eigenvector, projected variance = λ₁. Write it out by hand without the book, twice. *(New tool used early: the "Lagrangian" recipe gets its real justification in Week 8, Day 8.4 — today, follow MML §10.2's steps mechanically and treat the why as an IOU.)*
 **Quiz:**
 1. Why does PCA need the constraint `‖w‖ = 1`?
 2. Write the Lagrangian for the first PC and the stationarity condition.
@@ -598,9 +692,19 @@ Reviews are listed per day as `D<week>.<day> (interval)`. Quiz answers are in th
 
 ---
 
+# PART II · MULTIVARIABLE CALCULUS (Weeks 6–8)
+
+How learning happens: gradients tell every parameter which way to move. Arc: gradients → chain rule/backprop → why optimization is fast or slow.
+
 # Week 6 — Gradients, Jacobians, and gradient checking
 
 **Milestone:** You can differentiate any scalar-valued expression involving vectors/matrices, with correct shapes, and verify it numerically.
+
+> **📍 Week 6 at a glance**
+> **Builds on:** your single-variable calculus (the Week 0 self-check) + W1 vectors. Subject change — fresh start, no linear-algebra fluency gaps can hurt you here except shapes.
+> **New ideas:** partial derivative · gradient · Jacobian · derivatives with respect to matrices.
+> **In AI:** training *is* gradients; the four identities of Day 6.4 appear in every derivation you'll ever write.
+> **Feeling lost?** Day 6.1 is deliberately a single-variable warm-up — if even that creaks, insert one 3B1B Essence-of-Calculus day before continuing. No penalty.
 
 ### Day 6.1 — Univariate review through an ML lens
 **Resource:** MML §5.1 (Differentiation of Univariate Functions)
@@ -718,6 +822,12 @@ Reviews are listed per day as `D<week>.<day> (interval)`. Quiz answers are in th
 
 **Milestone:** You can mechanically backpropagate through any small computation graph and derive the softmax–cross-entropy gradient.
 
+> **📍 Week 7 at a glance**
+> **Builds on:** W6 everywhere — the chain rule is just Jacobians multiplying, and shapes must keep working out.
+> **New ideas:** multivariable chain rule · Hessian · computation graphs · backpropagation · `p − y`.
+> **In AI:** this week *is* deep learning's engine room; the Stage 1 gate is built directly on it.
+> **Feeling lost?** Read the CS231n backprop notes before MML §5.6 — the graph pictures make the formulas inevitable.
+
 ### Day 7.1 — The multivariable chain rule
 **Resource:** MML §5.2.2; P&H sections 1–4 (intro through "Derivatives of vector element-wise binary operators")
 **Do:** For `f(x, y)` with `x = x(t)`, `y = y(t)`, compute `df/dt` two ways (substitute-then-differentiate vs chain rule) on `f = x²y`, `x = sin t`, `y = t²`. Then a 2-layer scalar chain: `z = w₂·tanh(w₁·x)` — compute `∂z/∂w₁`.
@@ -834,6 +944,12 @@ Reviews are listed per day as `D<week>.<day> (interval)`. Quiz answers are in th
 
 **Milestone:** You understand *why* GD converges or crawls (condition number), what momentum buys, and how Lagrange multipliers handle constraints.
 
+> **📍 Week 8 at a glance**
+> **Builds on:** W7 gradients (the algorithm) + W4 eigenvalues (the *speed limit*: curvature = Hessian eigenvalues).
+> **New ideas:** convexity · gradient-descent convergence analysis · condition number · momentum · Lagrange multipliers.
+> **In AI:** why learning rates blow up, why Adam exists, and the constrained-optimization tool behind PCA, SVMs, and RLHF's KL penalty.
+> **Payoff:** Day 8.4 retroactively justifies the Week 5 PCA derivation — the IOU gets paid here.
+
 ### Day 8.1 — Critical points and convexity
 **Resource:** MML §7.3 (Convex Optimization — the definitional part); §7.1 intro
 **Do:** Prove: for convex f, any local minimum is global (2-line contradiction via the chord definition). Verify convexity of `f(x) = ‖Ax − b‖²` via the Hessian (`2AᵀA` — Week 4 says PSD!). Find and classify all critical points of `f = x³ − 3x` and `f = x⁴`.
@@ -946,9 +1062,19 @@ Reviews are listed per day as `D<week>.<day> (interval)`. Quiz answers are in th
 
 ---
 
+# PART III · PROBABILITY (Weeks 9–12)
+
+The language of uncertainty — and of every loss function. Arc: events & conditioning → random variables & expectations → joint structure & Gaussians → limit theorems & MLE, landing at the gate.
+
 # Week 9 — Probability foundations
 
 **Milestone:** You can compute with conditional probability and Bayes' rule fluently and define discrete random variables precisely.
+
+> **📍 Week 9 at a glance**
+> **Builds on:** counting and fractions. Genuinely from zero — another fresh start; Parts I–II are not prerequisites this week.
+> **New ideas:** probability axioms · conditional probability · Bayes' rule · independence · random variables · Binomial.
+> **In AI:** Bayes' rule is the spine of all inference; "random variable as a *function*" is the precision that prevents every later confusion.
+> **Feeling lost?** The Stat 110 lectures are warmer than the book — watch first, read second.
 
 ### Day 9.1 — Sample spaces, axioms, counting
 **Resource:** BH §1.1–1.4, 1.6; Stat 110 Lecture 1
@@ -1066,6 +1192,12 @@ Reviews are listed per day as `D<week>.<day> (interval)`. Quiz answers are in th
 
 **Milestone:** You can compute expectations and variances fluently (including via linearity and LOTUS) and work with PDFs/CDFs of the core continuous distributions.
 
+> **📍 Week 10 at a glance**
+> **Builds on:** W9's random variables; single-variable integration shows up for continuous distributions (Week 0 self-check level is enough).
+> **New ideas:** expectation & linearity · variance · LOTUS · PDFs/CDFs · Uniform, Normal, Exponential, Poisson.
+> **In AI:** every loss is an expectation; every sampler traces back to Day 10.3's inverse-CDF trick.
+> **Feeling lost?** Linearity-of-expectation problems (Day 10.1) are the week's one *technique* — drill extras from BH Ch 4 before moving on.
+
 ### Day 10.1 — Expectation and linearity
 **Resource:** BH §4.1–4.3 (Expectation; Linearity; Geometric/Negative Binomial as practice)
 **Do:** Prove linearity of expectation for discrete r.v.s. Use the **indicator trick** on two classics: expected number of fixed points of a random permutation (= 1), and the coupon collector's expected draws (n·Hₙ). Note: linearity needs NO independence — this is the single most-used proof trick in ML theory.
@@ -1181,6 +1313,12 @@ Reviews are listed per day as `D<week>.<day> (interval)`. Quiz answers are in th
 # Week 11 — Joint distributions and the multivariate Gaussian
 
 **Milestone:** You can manipulate joint/marginal/conditional distributions and state the multivariate Gaussian's key closure properties (the engine behind GPs, Kalman filters, and diffusion models).
+
+> **📍 Week 11 at a glance**
+> **Builds on:** W10 expectations + a deliberate Part I reunion — covariance matrices are PSD (W4), their eigenvectors are ellipse axes (W4), sampling uses Cholesky (W4–5 territory).
+> **New ideas:** joint/marginal/conditional · covariance & correlation · the multivariate Gaussian · Gaussian conditioning.
+> **In AI:** Day 11.4's conditioning formula single-handedly runs Gaussian processes, Kalman filters, and diffusion posteriors.
+> **Feeling lost?** Stare at MML §6.5's ellipse figures until "Σ's eigenvectors = the cloud's axes" feels obvious, then do the algebra.
 
 ### Day 11.1 — Joint, marginal, conditional distributions
 **Resource:** BH §7.1 (Joint, Marginal, and Conditional)
@@ -1298,6 +1436,12 @@ Note: conditional mean is **linear** in the observation; conditional covariance 
 # Week 12 — Limit theorems, MLE preview, and the GATE
 
 **Milestone:** LLN/CLT internalized, first MLE derivations done, and the Stage 1 gate passed.
+
+> **📍 Week 12 at a glance**
+> **Builds on:** everything — deliberately. LLN/CLT use W10; MLE uses W6 gradients on W9–10 likelihoods; the gate is W7 backprop end to end.
+> **New ideas:** law of large numbers · central limit theorem · maximum likelihood (first contact).
+> **In AI:** error bars on every benchmark number, and the realization that cross-entropy training *is* maximum likelihood.
+> **Gate week:** Days 3–4 are pure preparation; nothing new is introduced after Day 12.2 on purpose. Trust the runway.
 
 ### Day 12.1 — Law of large numbers & central limit theorem
 **Resource:** BH §10.2–10.3 (LLN; CLT)
